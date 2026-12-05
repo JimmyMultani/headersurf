@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createProfile } from './factories';
 import {
   addProfile,
+  appendProfiles,
   getSelectedProfile,
   removeProfile,
   selectProfile,
@@ -22,6 +23,22 @@ describe('addProfile', () => {
     expect(next.profiles).toHaveLength(3);
     expect(next.profiles[2]!.name).toBe('Profile 3');
     expect(next.selectedProfileId).toBe(next.profiles[2]!.id);
+  });
+});
+
+describe('appendProfiles', () => {
+  it('adds imported profiles after existing ones and selects the first', () => {
+    const state = stateWith(1);
+    const imported = [createProfile(0, { name: 'A' }), createProfile(1, { name: 'B' })];
+    const next = appendProfiles(state, imported);
+
+    expect(next.profiles.map((p) => p.name)).toEqual(['Profile 1', 'A', 'B']);
+    expect(next.selectedProfileId).toBe(imported[0]!.id);
+  });
+
+  it('leaves state unchanged when nothing is imported', () => {
+    const state = stateWith(1);
+    expect(appendProfiles(state, [])).toBe(state);
   });
 });
 

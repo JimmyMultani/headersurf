@@ -28,6 +28,16 @@ export function addProfile(state: AppState): AppState {
   return { ...state, profiles: [...state.profiles, profile], selectedProfileId: profile.id };
 }
 
+/** Appends imported profiles after the existing ones and selects the first imported one. */
+export function appendProfiles(state: AppState, profiles: Profile[]): AppState {
+  if (profiles.length === 0) return state;
+  return {
+    ...state,
+    profiles: [...state.profiles, ...profiles],
+    selectedProfileId: profiles[0]!.id,
+  };
+}
+
 /**
  * Removes a profile. The last remaining profile can't be removed. If the
  * selected profile is removed, the one after it (or before, if it was last)
