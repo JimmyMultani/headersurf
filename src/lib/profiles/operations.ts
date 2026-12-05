@@ -1,7 +1,25 @@
 import { createProfile } from './factories';
-import type { AppState, Profile } from './types';
+import type { AppState, HeaderRule, Profile } from './types';
 
 export type ProfilePatch = Partial<Omit<Profile, 'id'>>;
+
+export type HeaderListKey = 'requestHeaders' | 'responseHeaders';
+
+/**
+ * Applies `edit` to one of a profile's header lists, reading the list from
+ * `state` (not a captured copy) so successive edits compose correctly.
+ */
+export function updateHeaderList(
+  state: AppState,
+  profileId: string,
+  key: HeaderListKey,
+  edit: (rules: HeaderRule[]) => HeaderRule[],
+): AppState {
+  return {
+    ...state,
+    profiles: state.profiles.map((p) => (p.id === profileId ? { ...p, [key]: edit(p[key]) } : p)),
+  };
+}
 
 /** Appends a new numbered profile and selects it. */
 export function addProfile(state: AppState): AppState {
