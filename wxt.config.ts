@@ -9,12 +9,12 @@ export default defineConfig({
     plugins: [tailwindcss()],
   }),
   manifest: ({ browser }) => ({
-    name: 'HeaderSurf',
+    name: 'SurfHeader',
     description: 'Modify HTTP request and response headers for local development.',
     permissions: ['declarativeNetRequest', 'storage', 'contextMenus'],
     host_permissions: ['<all_urls>'],
     action: {
-      default_title: 'HeaderSurf',
+      default_title: 'SurfHeader',
     },
     commands: {
       _execute_action: {
@@ -28,7 +28,7 @@ export default defineConfig({
     ...(browser === 'firefox' && {
       browser_specific_settings: {
         gecko: {
-          id: 'headersurf@local',
+          id: 'surfheader@local',
           strict_min_version: '128.0',
           data_collection_permissions: { required: ['none'] },
         },

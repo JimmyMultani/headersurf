@@ -24,7 +24,7 @@ export function countModifications(rules: DnrRule[]): number {
 /** Badge showing how many header changes are applied, in the selected profile's color. */
 export function getBadge(state: AppState, rules: DnrRule[]): Badge {
   if (state.paused) {
-    return { text: 'off', color: PAUSED_COLOR, title: 'HeaderSurf: paused' };
+    return { text: 'off', color: PAUSED_COLOR, title: 'SurfHeader: paused' };
   }
 
   const count = countModifications(rules);
@@ -34,7 +34,7 @@ export function getBadge(state: AppState, rules: DnrRule[]): Badge {
   return {
     text: count > 0 ? String(count) : '',
     color: selected?.color ?? PAUSED_COLOR,
-    title: `HeaderSurf: ${selected?.name ?? 'no profile'} (${count} ${noun} active)`,
+    title: `SurfHeader: ${selected?.name ?? 'no profile'} (${count} ${noun} active)`,
   };
 }
 
@@ -43,6 +43,6 @@ export function getErrorBadge(error: unknown): Badge {
   return {
     text: '!',
     color: ERROR_COLOR,
-    title: `HeaderSurf: failed to apply header changes. ${message}`,
+    title: `SurfHeader: failed to apply header changes. ${message}`,
   };
 }

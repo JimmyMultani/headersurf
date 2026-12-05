@@ -26,7 +26,7 @@ async function syncPauseMenu(paused: boolean): Promise<void> {
     await browser.contextMenus.update(PAUSE_MENU_ID, { checked: paused });
   } catch (error) {
     // The menu is created in onInstalled; on first install a sync can race it.
-    console.warn('HeaderSurf: could not update pause menu', error);
+    console.warn('SurfHeader: could not update pause menu', error);
   }
 }
 
@@ -36,7 +36,7 @@ async function sync(state: AppState): Promise<void> {
     await replaceSessionRules(sessionRules, rules);
     await applyBadge(getBadge(state, rules));
   } catch (error) {
-    console.error('HeaderSurf: failed to apply header changes', error);
+    console.error('SurfHeader: failed to apply header changes', error);
     await applyBadge(getErrorBadge(error));
   }
   await syncPauseMenu(state.paused);

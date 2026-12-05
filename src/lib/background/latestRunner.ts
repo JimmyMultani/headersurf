@@ -16,7 +16,7 @@ export function createLatestRunner<T>(
       try {
         await task(value);
       } catch (error) {
-        console.error('HeaderSurf: background task failed', error);
+        console.error('SurfHeader: background task failed', error);
       }
     }
     draining = null;

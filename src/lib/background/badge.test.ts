@@ -40,12 +40,12 @@ describe('getBadge', () => {
     expect(getBadge(s, [rule(2, 1)])).toEqual({
       text: '3',
       color: s.profiles[0]!.color,
-      title: 'HeaderSurf: Staging (3 header changes active)',
+      title: 'SurfHeader: Staging (3 header changes active)',
     });
   });
 
   it('uses the singular for one change', () => {
-    expect(getBadge(state(), [rule(1)]).title).toBe('HeaderSurf: Staging (1 header change active)');
+    expect(getBadge(state(), [rule(1)]).title).toBe('SurfHeader: Staging (1 header change active)');
   });
 
   it('shows no text when nothing is applied', () => {
@@ -55,7 +55,7 @@ describe('getBadge', () => {
   it('shows "off" when paused, regardless of rules', () => {
     expect(getBadge(state({ paused: true }), [rule(2)])).toMatchObject({
       text: 'off',
-      title: 'HeaderSurf: paused',
+      title: 'SurfHeader: paused',
     });
   });
 });
@@ -64,7 +64,7 @@ describe('getErrorBadge', () => {
   it('shows "!" with the error message in the title', () => {
     expect(getErrorBadge(new Error('Rule with id 1 is invalid'))).toMatchObject({
       text: '!',
-      title: 'HeaderSurf: failed to apply header changes. Rule with id 1 is invalid',
+      title: 'SurfHeader: failed to apply header changes. Rule with id 1 is invalid',
     });
   });
 

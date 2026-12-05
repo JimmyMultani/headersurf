@@ -1,5 +1,5 @@
 {
-  "name": "headersurf",
+  "name": "surfheader",
   "description": "Modify HTTP request and response headers for local development",
   "private": true,
   "version": "0.1.0",

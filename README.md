@@ -1,11 +1,11 @@
-# HeaderSurf
+# SurfHeader
 
 > [!NOTE]
 > **This is an AI-driven project.** The code, tests, and documentation are written primarily by an AI coding agent (Claude), with a human directing the work and reviewing every change through small, incremental pull requests. Review the code yourself before relying on it.
 
 A browser extension for Firefox and Chrome that modifies HTTP request and response headers, built for local web development.
 
-HeaderSurf is a clean-room alternative to header-modifier extensions such as ModHeader. It shares no code with them.
+SurfHeader is a clean-room alternative to header-modifier extensions such as ModHeader. It shares no code with them.
 
 ## Principles
 
