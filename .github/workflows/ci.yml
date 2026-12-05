@@ -51,6 +51,8 @@ jobs:
         with:
           path: .output/headersurf-*-${{ matrix.browser }}.zip
           archive: false
+          # Re-running a job in the same workflow run reuses the artifact name.
+          overwrite: true
           if-no-files-found: error
           include-hidden-files: true
 
