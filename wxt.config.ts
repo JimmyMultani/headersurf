@@ -28,10 +28,16 @@ export default defineConfig({
     ...(browser === 'firefox' && {
       browser_specific_settings: {
         gecko: {
-          id: 'surfheader@local',
-          strict_min_version: '128.0',
+          // Locked to the AMO listing on first signing, and stored data is keyed by it: never change it.
+          id: 'surfheader@jimmymultani.com',
+          // Self-hosted updates on GitHub Pages; the release workflow publishes this file.
+          update_url: 'https://jimmymultani.com/surfheader/updates.json',
+          // 140 (ESR) is the first version that understands data_collection_permissions.
+          strict_min_version: '140.0',
           data_collection_permissions: { required: ['none'] },
         },
+        // Firefox for Android added data_collection_permissions in 142.
+        gecko_android: { strict_min_version: '142.0' },
       },
     }),
   }),

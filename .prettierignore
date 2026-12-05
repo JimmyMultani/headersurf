@@ -1,3 +1,5 @@
 .output
 .wxt
 pnpm-lock.yaml
+# Generated and rewritten by release-please on every release.
+CHANGELOG.md

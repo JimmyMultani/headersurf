@@ -1,6 +1,7 @@
 node_modules
 .output
 .wxt
+site
 web-ext.config.ts
 *.log
 .DS_Store
