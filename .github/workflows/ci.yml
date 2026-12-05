@@ -45,9 +45,63 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm wxt zip -b ${{ matrix.browser }} --mv3
+      # Upload the installable zip as-is (no wrapping archive) so it can be
+      # loaded straight into the browser after download.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: headersurf-${{ matrix.browser }}
-          path: .output/*.zip
+          path: .output/headersurf-*-${{ matrix.browser }}.zip
+          archive: false
           if-no-files-found: error
           include-hidden-files: true
+
+  pr-comment:
+    name: Post test build links
+    needs: build
+    # Fork PRs get a read-only token, so only comment on same-repo PRs.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      pull-requests: write
+    steps:
+      - name: Create or update the build links comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          marker='<!-- headersurf-test-builds -->'
+          run_url="https://github.com/$REPO/actions/runs/$RUN_ID"
+
+          {
+            echo "$marker"
+            echo "### Test builds for ${HEAD_SHA:0:7}"
+            echo
+            echo "| Build | Download |"
+            echo "| --- | --- |"
+            gh api "repos/$REPO/actions/runs/$RUN_ID/artifacts" \
+              --jq '.artifacts | sort_by(.name)[] | [.name, (.id | tostring)] | @tsv' |
+              while IFS=$'\t' read -r name id; do
+                echo "| \`$name\` | [Download]($run_url/artifacts/$id) |"
+              done
+            cat <<'EOF'
+
+          **Firefox:** open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on…**, and select the downloaded `.zip`. It stays installed until Firefox restarts.
+
+          **Chrome:** unzip the download, open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the unzipped folder.
+
+          EOF
+            echo "Downloads require being signed in to GitHub. [Workflow run]($run_url)"
+          } > comment.md
+
+          comment_id=$(gh api --paginate "repos/$REPO/issues/$PR_NUMBER/comments" \
+            --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" |
+            head -n 1)
+
+          if [ -n "$comment_id" ]; then
+            gh api --method PATCH "repos/$REPO/issues/comments/$comment_id" -F body=@comment.md > /dev/null
+          else
+            gh api --method POST "repos/$REPO/issues/$PR_NUMBER/comments" -F body=@comment.md > /dev/null
+          fi
