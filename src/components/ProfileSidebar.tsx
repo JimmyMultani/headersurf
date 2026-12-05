@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Profile } from '@/lib/profiles/types';
 import ProfileListItem from './ProfileListItem';
 
@@ -6,6 +7,8 @@ export interface ProfileSidebarProps {
   selectedProfileId: string;
   onSelect: (id: string) => void;
   onAdd: () => void;
+  /** Extra actions rendered below "New profile". */
+  footer?: ReactNode;
 }
 
 export default function ProfileSidebar({
@@ -13,6 +16,7 @@ export default function ProfileSidebar({
   selectedProfileId,
   onSelect,
   onAdd,
+  footer,
 }: ProfileSidebarProps) {
   return (
     <nav
@@ -33,7 +37,7 @@ export default function ProfileSidebar({
           </li>
         ))}
       </ul>
-      <div className="border-t border-slate-200 p-2 dark:border-slate-800">
+      <div className="space-y-0.5 border-t border-slate-200 p-2 dark:border-slate-800">
         <button
           type="button"
           onClick={onAdd}
@@ -41,6 +45,7 @@ export default function ProfileSidebar({
         >
           + New profile
         </button>
+        {footer}
       </div>
     </nav>
   );

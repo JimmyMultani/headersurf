@@ -14,9 +14,8 @@ async function renderApp() {
 }
 
 function profileButtons() {
-  return within(screen.getByRole('navigation', { name: 'Profiles' }))
-    .getAllByRole('button')
-    .filter((b) => !b.textContent?.includes('New profile'));
+  const nav = screen.getByRole('navigation', { name: 'Profiles' });
+  return within(within(nav).getByRole('list')).getAllByRole('button');
 }
 
 describe('popup', () => {
@@ -116,5 +115,26 @@ describe('popup', () => {
     expect(screen.getByLabelText('Header name')).toHaveProperty('value', '');
     await user.click(profileButtons()[0]!);
     expect(screen.getByLabelText('Header name')).toHaveProperty('value', 'X-First');
+  });
+
+  it('imports profiles from the dialog, selects the first, and persists them', async () => {
+    const user = await renderApp();
+    await user.click(screen.getByRole('button', { name: 'Import / Export' }));
+    await user.click(screen.getByLabelText('Export JSON'));
+    await user.paste(
+      JSON.stringify([{ title: 'From ModHeader', headers: [{ name: 'X-Legacy', value: '1' }] }]),
+    );
+    await user.click(screen.getByRole('button', { name: 'Import' }));
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+
+    expect(profileButtons()).toHaveLength(2);
+    expect(screen.getByLabelText('Name')).toHaveProperty('value', 'From ModHeader');
+    expect(screen.getByLabelText('Header name')).toHaveProperty('value', 'X-Legacy');
+    await waitFor(async () =>
+      expect((await appState.getValue()).profiles.map((p) => p.name)).toEqual([
+        'Profile 1',
+        'From ModHeader',
+      ]),
+    );
   });
 });
