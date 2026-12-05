@@ -1,6 +1,7 @@
 import { useAppState } from '@/hooks/useAppState';
 import {
   addProfile,
+  appendProfiles,
   getSelectedProfile,
   removeProfile,
   selectProfile,
@@ -13,6 +14,7 @@ import PauseToggle from './PauseToggle';
 import ProfileSettings from './ProfileSettings';
 import ProfileSidebar from './ProfileSidebar';
 import StatusMessage from './StatusMessage';
+import TransferDialog from './TransferDialog';
 
 /** Connects the popup UI to the persisted app state. */
 export default function PopupContent() {
@@ -39,6 +41,12 @@ export default function PopupContent() {
         selectedProfileId={state.selectedProfileId}
         onSelect={(id) => update((s) => selectProfile(s, id))}
         onAdd={() => update(addProfile)}
+        footer={
+          <TransferDialog
+            profiles={state.profiles}
+            onImport={(profiles) => update((s) => appendProfiles(s, profiles))}
+          />
+        }
       />
       <main className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between border-b border-slate-200 px-4 py-2 dark:border-slate-800">
