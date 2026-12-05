@@ -94,4 +94,27 @@ describe('popup', () => {
     expect(screen.getByRole('button', { name: 'Paused' })).toBeTruthy();
     await waitFor(async () => expect((await appState.getValue()).paused).toBe(true));
   });
+
+  it('persists header edits to the selected profile', async () => {
+    const user = await renderApp();
+    await user.type(screen.getByLabelText('Header name'), 'X-Debug');
+    await user.type(screen.getByLabelText('Header value'), 'on');
+
+    await waitFor(async () =>
+      expect((await appState.getValue()).profiles[0]!.requestHeaders[0]).toMatchObject({
+        name: 'X-Debug',
+        value: 'on',
+      }),
+    );
+  });
+
+  it('shows each profile its own headers', async () => {
+    const user = await renderApp();
+    await user.type(screen.getByLabelText('Header name'), 'X-First');
+    await user.click(screen.getByRole('button', { name: '+ New profile' }));
+
+    expect(screen.getByLabelText('Header name')).toHaveProperty('value', '');
+    await user.click(profileButtons()[0]!);
+    expect(screen.getByLabelText('Header name')).toHaveProperty('value', 'X-First');
+  });
 });
