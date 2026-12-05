@@ -3,23 +3,26 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { createHeaderRule, createProfile } from '@/lib/profiles/factories';
+import { createHeaderRule, createProfile, createUrlFilter } from '@/lib/profiles/factories';
 import type { HeaderRule, Profile } from '@/lib/profiles/types';
-import HeaderEditor from './HeaderEditor';
+import ProfileTabs from './ProfileTabs';
 
 function Harness({ initial }: { initial: Profile }) {
   const [profile, setProfile] = useState(initial);
   return (
-    <HeaderEditor
+    <ProfileTabs
       profile={profile}
       onEditList={(key, edit) => setProfile((p) => ({ ...p, [key]: edit(p[key]) }))}
     />
   );
 }
 
-function setup(requestHeaders: HeaderRule[] = [createHeaderRule()]) {
+function setup(
+  requestHeaders: HeaderRule[] = [createHeaderRule()],
+  overrides: Partial<Profile> = {},
+) {
   const user = userEvent.setup();
-  render(<Harness initial={createProfile(0, { requestHeaders })} />);
+  render(<Harness initial={createProfile(0, { requestHeaders, ...overrides })} />);
   return user;
 }
 
@@ -31,7 +34,7 @@ async function openMenu(user: ReturnType<typeof userEvent.setup>, rowIndex: numb
   return screen.findByRole('menu');
 }
 
-describe('HeaderEditor', () => {
+describe('ProfileTabs: headers', () => {
   afterEach(cleanup);
 
   it('edits a header name and value', async () => {
@@ -155,5 +158,74 @@ describe('HeaderEditor', () => {
     expect(screen.getByText('No response headers in this profile yet.')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: '+ Add response header' }));
     expect(names()).toHaveLength(1);
+  });
+});
+
+describe('ProfileTabs: URL filters', () => {
+  afterEach(cleanup);
+
+  const openFilters = async (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(screen.getByRole('tab', { name: /URL filters/ }));
+
+  it('adds include and exclude filters and focuses them', async () => {
+    const user = setup();
+    await openFilters(user);
+
+    await user.click(screen.getByRole('button', { name: '+ Add include pattern' }));
+    expect(document.activeElement).toBe(screen.getByLabelText('Include pattern'));
+    await user.type(screen.getByLabelText('Include pattern'), '*://localhost:3000/*');
+
+    await user.click(screen.getByRole('button', { name: '+ Add exclude regex' }));
+    expect(document.activeElement).toBe(screen.getByLabelText('Exclude regex'));
+    await user.type(screen.getByLabelText('Exclude regex'), '/health$');
+
+    expect(screen.getByLabelText('Include pattern')).toHaveProperty(
+      'value',
+      '*://localhost:3000/*',
+    );
+    expect(screen.getByLabelText('Exclude regex')).toHaveProperty('value', '/health$');
+    expect(screen.getByRole('tab', { name: /URL filters/ }).textContent).toContain('2');
+  });
+
+  it('keeps includes and excludes in their own sections', async () => {
+    const user = setup([], {
+      urlFilters: [
+        createUrlFilter('exclude', { pattern: 'x$' }),
+        createUrlFilter('include', { pattern: 'a.test' }),
+      ],
+    });
+    await openFilters(user);
+
+    const include = screen.getByRole('region', { name: 'Only apply to' });
+    const exclude = screen.getByRole('region', { name: 'Never apply to' });
+    expect(within(include).getByLabelText('Include pattern')).toHaveProperty('value', 'a.test');
+    expect(within(exclude).getByLabelText('Exclude regex')).toHaveProperty('value', 'x$');
+  });
+
+  it('flags invalid patterns and unsupported regexes', async () => {
+    const user = setup([], {
+      urlFilters: [
+        createUrlFilter('include', { pattern: 'has space' }),
+        createUrlFilter('exclude', { pattern: '^(?!https)' }),
+      ],
+    });
+    await openFilters(user);
+
+    expect(screen.getByLabelText('Include pattern').getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByLabelText('Exclude regex').getAttribute('aria-invalid')).toBe('true');
+    expect(screen.getByText(/Invalid pattern/)).toBeTruthy();
+    expect(screen.getByText(/Unsupported regex/)).toBeTruthy();
+    expect(screen.getByRole('tab', { name: /URL filters/ }).textContent).not.toMatch(/\d/);
+  });
+
+  it('disables and removes filters', async () => {
+    const user = setup([], { urlFilters: [createUrlFilter('include', { pattern: 'a.test' })] });
+    await openFilters(user);
+
+    await user.click(screen.getByRole('switch', { name: 'Enable include filter a.test' }));
+    expect(screen.getByRole('tab', { name: /URL filters/ }).textContent).not.toContain('1');
+
+    await user.click(screen.getByRole('button', { name: 'Remove filter' }));
+    expect(screen.queryByLabelText('Include pattern')).toBeNull();
   });
 });

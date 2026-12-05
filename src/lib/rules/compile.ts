@@ -1,6 +1,7 @@
 import type { AppState, Profile } from '../profiles/types';
 import { compileHeaders } from './headers';
 import type { DnrRule, ResourceType } from './types';
+import { getActivePatterns } from './urlFilters';
 
 /**
  * Every resource type both browsers support. Listing them explicitly matters:
@@ -34,29 +35,53 @@ export function getActiveProfiles(state: AppState): Profile[] {
 }
 
 /**
- * Compiles app state into `declarativeNetRequest` session rules: one
- * `modifyHeaders` rule per active profile that has applicable headers.
- * Higher-precedence profiles get higher priorities, so when two profiles set
- * the same header the selected profile wins.
+ * Compiles app state into `declarativeNetRequest` session rules.
+ *
+ * Each active profile with applicable headers gets a priority band of two
+ * levels, higher for higher-precedence profiles (so the selected profile wins
+ * header conflicts):
+ *
+ * - `modifyHeaders` rules at the lower level: one matching every URL, or one
+ *   per include pattern.
+ * - `allow` rules at the upper level, one per exclude regex. The browser skips
+ *   every rule below a matching `allow`, so an excluded URL skips this profile
+ *   and all lower-priority ones.
  */
 export function compileRules(state: AppState): DnrRule[] {
   const rules: DnrRule[] = [];
+  const push = (rule: Omit<DnrRule, 'id'>) => rules.push({ id: rules.length + 1, ...rule });
 
   getActiveProfiles(state).forEach((profile, index) => {
     const requestHeaders = compileHeaders(profile.requestHeaders, 'request');
     const responseHeaders = compileHeaders(profile.responseHeaders, 'response');
     if (requestHeaders.length === 0 && responseHeaders.length === 0) return;
 
-    rules.push({
-      id: rules.length + 1,
-      priority: index + 1,
-      action: {
-        type: 'modifyHeaders',
-        ...(requestHeaders.length > 0 && { requestHeaders }),
-        ...(responseHeaders.length > 0 && { responseHeaders }),
-      },
-      condition: { resourceTypes: ALL_RESOURCE_TYPES },
-    });
+    const modifyPriority = index * 2 + 1;
+    const action = {
+      type: 'modifyHeaders' as const,
+      ...(requestHeaders.length > 0 && { requestHeaders }),
+      ...(responseHeaders.length > 0 && { responseHeaders }),
+    };
+
+    const includes = getActivePatterns(profile.urlFilters, 'include');
+    if (includes.length === 0) {
+      push({ priority: modifyPriority, action, condition: { resourceTypes: ALL_RESOURCE_TYPES } });
+    }
+    for (const urlFilter of includes) {
+      push({
+        priority: modifyPriority,
+        action,
+        condition: { resourceTypes: ALL_RESOURCE_TYPES, urlFilter },
+      });
+    }
+
+    for (const regexFilter of getActivePatterns(profile.urlFilters, 'exclude')) {
+      push({
+        priority: modifyPriority + 1,
+        action: { type: 'allow' },
+        condition: { resourceTypes: ALL_RESOURCE_TYPES, regexFilter },
+      });
+    }
   });
 
   return rules;

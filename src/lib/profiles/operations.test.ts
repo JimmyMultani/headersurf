@@ -6,7 +6,7 @@ import {
   removeProfile,
   selectProfile,
   togglePaused,
-  updateHeaderList,
+  updateProfileList,
   updateProfile,
 } from './operations';
 import type { AppState } from './types';
@@ -96,11 +96,11 @@ describe('getSelectedProfile', () => {
   });
 });
 
-describe('updateHeaderList', () => {
+describe('updateProfileList', () => {
   it('edits only the given list of the given profile', () => {
     const state = stateWith(2);
     const id = state.profiles[1]!.id;
-    const next = updateHeaderList(state, id, 'responseHeaders', (rules) => [
+    const next = updateProfileList(state, id, 'responseHeaders', (rules) => [
       ...rules,
       { ...state.profiles[0]!.requestHeaders[0]!, name: 'X-Added' },
     ]);
@@ -114,7 +114,7 @@ describe('updateHeaderList', () => {
     const state = stateWith(1);
     const id = state.profiles[0]!.id;
     const append = (name: string) => (s: AppState) =>
-      updateHeaderList(s, id, 'requestHeaders', (rules) => [...rules, { ...rules[0]!, name }]);
+      updateProfileList(s, id, 'requestHeaders', (rules) => [...rules, { ...rules[0]!, name }]);
 
     const next = append('B')(append('A')(state));
     expect(next.profiles[0]!.requestHeaders.map((r) => r.name)).toEqual(['', 'A', 'B']);

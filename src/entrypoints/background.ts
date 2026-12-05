@@ -31,10 +31,9 @@ async function syncPauseMenu(paused: boolean): Promise<void> {
 }
 
 async function sync(state: AppState): Promise<void> {
-  const rules = compileRules(state);
   try {
-    await replaceSessionRules(sessionRules, rules);
-    await applyBadge(getBadge(state, rules));
+    await replaceSessionRules(sessionRules, compileRules(state));
+    await applyBadge(getBadge(state));
   } catch (error) {
     console.error('SurfHeader: failed to apply header changes', error);
     await applyBadge(getErrorBadge(error));

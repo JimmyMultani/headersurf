@@ -1,5 +1,6 @@
 import type { AppState } from '../profiles/types';
-import type { DnrRule } from '../rules/types';
+import { getActiveProfiles } from '../rules/compile';
+import { compileHeaders } from '../rules/headers';
 
 export interface Badge {
   text: string;
@@ -10,24 +11,28 @@ export interface Badge {
 const PAUSED_COLOR = '#64748b';
 const ERROR_COLOR = '#dc2626';
 
-/** Total header modifications across the applied rules. */
-export function countModifications(rules: DnrRule[]): number {
-  return rules.reduce(
-    (total, rule) =>
+/**
+ * Header changes across active profiles. Counted per profile rather than per
+ * rule, since a profile with several include filters compiles to several rules
+ * carrying the same headers.
+ */
+export function countActiveChanges(state: AppState): number {
+  return getActiveProfiles(state).reduce(
+    (total, profile) =>
       total +
-      (rule.action.requestHeaders?.length ?? 0) +
-      (rule.action.responseHeaders?.length ?? 0),
+      compileHeaders(profile.requestHeaders, 'request').length +
+      compileHeaders(profile.responseHeaders, 'response').length,
     0,
   );
 }
 
-/** Badge showing how many header changes are applied, in the selected profile's color. */
-export function getBadge(state: AppState, rules: DnrRule[]): Badge {
+/** Badge showing how many header changes are active, in the selected profile's color. */
+export function getBadge(state: AppState): Badge {
   if (state.paused) {
     return { text: 'off', color: PAUSED_COLOR, title: 'SurfHeader: paused' };
   }
 
-  const count = countModifications(rules);
+  const count = countActiveChanges(state);
   const selected = state.profiles.find((p) => p.id === state.selectedProfileId);
   const noun = count === 1 ? 'header change' : 'header changes';
 

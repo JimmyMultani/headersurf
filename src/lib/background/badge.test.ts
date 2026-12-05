@@ -1,43 +1,58 @@
 import { describe, expect, it } from 'vitest';
-import { createProfile } from '../profiles/factories';
-import type { AppState } from '../profiles/types';
-import type { DnrRule } from '../rules/types';
-import { countModifications, getBadge, getErrorBadge } from './badge';
+import { createHeaderRule, createProfile, createUrlFilter } from '../profiles/factories';
+import type { AppState, Profile } from '../profiles/types';
+import { countActiveChanges, getBadge, getErrorBadge } from './badge';
 
-function rule(requestCount: number, responseCount = 0): DnrRule {
-  const headers = (n: number) =>
-    Array.from({ length: n }, (_, i) => ({ header: `X-${i}`, operation: 'remove' as const }));
-  return {
-    id: 1,
-    priority: 1,
-    action: {
-      type: 'modifyHeaders',
-      ...(requestCount > 0 && { requestHeaders: headers(requestCount) }),
-      ...(responseCount > 0 && { responseHeaders: headers(responseCount) }),
-    },
-    condition: { resourceTypes: ['main_frame'] },
-  };
+function headers(n: number, prefix = 'X') {
+  return Array.from({ length: n }, (_, i) =>
+    createHeaderRule({ name: `${prefix}-${i}`, value: '1' }),
+  );
 }
 
-function state(overrides: Partial<AppState> = {}): AppState {
-  const profile = createProfile(0, { name: 'Staging' });
+function state(
+  profileOverrides: Partial<Profile> = {},
+  overrides: Partial<AppState> = {},
+): AppState {
+  const profile = createProfile(0, { name: 'Staging', ...profileOverrides });
   return { profiles: [profile], selectedProfileId: profile.id, paused: false, ...overrides };
 }
 
-describe('countModifications', () => {
-  it('sums request and response headers across rules', () => {
-    expect(countModifications([rule(2, 1), rule(3)])).toBe(6);
+describe('countActiveChanges', () => {
+  it('sums applicable request and response headers', () => {
+    expect(
+      countActiveChanges(state({ requestHeaders: headers(2), responseHeaders: headers(1) })),
+    ).toBe(3);
   });
 
-  it('is zero with no rules', () => {
-    expect(countModifications([])).toBe(0);
+  it('counts each header once even with several include filters', () => {
+    const s = state({
+      requestHeaders: headers(2),
+      urlFilters: [
+        createUrlFilter('include', { pattern: 'a.test' }),
+        createUrlFilter('include', { pattern: 'b.test' }),
+      ],
+    });
+    expect(countActiveChanges(s)).toBe(2);
+  });
+
+  it('includes always-on profiles and ignores inactive ones', () => {
+    const selected = createProfile(0, { requestHeaders: headers(1) });
+    const always = createProfile(1, { alwaysOn: true, requestHeaders: headers(2, 'A') });
+    const inactive = createProfile(2, { requestHeaders: headers(5, 'I') });
+    expect(
+      countActiveChanges({
+        profiles: [selected, always, inactive],
+        selectedProfileId: selected.id,
+        paused: false,
+      }),
+    ).toBe(3);
   });
 });
 
 describe('getBadge', () => {
   it('shows the change count in the selected profile color', () => {
-    const s = state();
-    expect(getBadge(s, [rule(2, 1)])).toEqual({
+    const s = state({ requestHeaders: headers(2), responseHeaders: headers(1) });
+    expect(getBadge(s)).toEqual({
       text: '3',
       color: s.profiles[0]!.color,
       title: 'SurfHeader: Staging (3 header changes active)',
@@ -45,15 +60,17 @@ describe('getBadge', () => {
   });
 
   it('uses the singular for one change', () => {
-    expect(getBadge(state(), [rule(1)]).title).toBe('SurfHeader: Staging (1 header change active)');
+    expect(getBadge(state({ requestHeaders: headers(1) })).title).toBe(
+      'SurfHeader: Staging (1 header change active)',
+    );
   });
 
   it('shows no text when nothing is applied', () => {
-    expect(getBadge(state(), []).text).toBe('');
+    expect(getBadge(state()).text).toBe('');
   });
 
-  it('shows "off" when paused, regardless of rules', () => {
-    expect(getBadge(state({ paused: true }), [rule(2)])).toMatchObject({
+  it('shows "off" when paused, regardless of headers', () => {
+    expect(getBadge(state({ requestHeaders: headers(2) }, { paused: true }))).toMatchObject({
       text: 'off',
       title: 'SurfHeader: paused',
     });
