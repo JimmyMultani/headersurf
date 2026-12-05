@@ -1,4 +1,4 @@
-# SurfHeader
+# <img src="assets/icon/icon.svg" width="40" alt="" align="top"> SurfHeader
 
 > [!NOTE]
 > **This is an AI-driven project.** The code, tests, and documentation are written primarily by an AI coding agent (Claude), with a human directing the work and reviewing every change through small, incremental pull requests. Review the code yourself before relying on it.
