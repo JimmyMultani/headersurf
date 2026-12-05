@@ -1,0 +1,97 @@
+// @vitest-environment happy-dom
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { fakeBrowser } from 'wxt/testing/fake-browser';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { appState } from '@/lib/profiles/storage';
+import App from './App';
+
+async function renderApp() {
+  const user = userEvent.setup();
+  render(<App />);
+  await screen.findByRole('navigation', { name: 'Profiles' });
+  return user;
+}
+
+function profileButtons() {
+  return within(screen.getByRole('navigation', { name: 'Profiles' }))
+    .getAllByRole('button')
+    .filter((b) => !b.textContent?.includes('New profile'));
+}
+
+describe('popup', () => {
+  beforeEach(() => {
+    fakeBrowser.reset();
+  });
+  afterEach(cleanup);
+
+  it('shows the default profile', async () => {
+    await renderApp();
+    expect(profileButtons()).toHaveLength(1);
+    expect(screen.getByLabelText('Name')).toHaveProperty('value', 'Profile 1');
+  });
+
+  it('adds a profile and selects it', async () => {
+    const user = await renderApp();
+    await user.click(screen.getByRole('button', { name: '+ New profile' }));
+
+    expect(profileButtons()).toHaveLength(2);
+    expect(screen.getByLabelText('Name')).toHaveProperty('value', 'Profile 2');
+    expect(profileButtons()[1]!.getAttribute('aria-current')).toBe('true');
+  });
+
+  it('renames a profile without dropping keystrokes and persists it', async () => {
+    const user = await renderApp();
+    const name = screen.getByLabelText('Name');
+    await user.clear(name);
+    await user.type(name, 'Staging API');
+
+    expect(name).toHaveProperty('value', 'Staging API');
+    expect(profileButtons()[0]!.textContent).toContain('Staging API');
+    await waitFor(async () =>
+      expect((await appState.getValue()).profiles[0]!.name).toBe('Staging API'),
+    );
+  });
+
+  it('switches between profiles', async () => {
+    const user = await renderApp();
+    await user.click(screen.getByRole('button', { name: '+ New profile' }));
+    await user.click(profileButtons()[0]!);
+
+    expect(screen.getByLabelText('Name')).toHaveProperty('value', 'Profile 1');
+  });
+
+  it('deletes a profile after confirmation, but never the last one', async () => {
+    const user = await renderApp();
+    expect(screen.getByRole('button', { name: 'Delete' })).toHaveProperty('disabled', true);
+
+    await user.click(screen.getByRole('button', { name: '+ New profile' }));
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(screen.getByText('Delete profile?')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Delete' }));
+
+    expect(profileButtons()).toHaveLength(1);
+    expect(screen.getByLabelText('Name')).toHaveProperty('value', 'Profile 1');
+  });
+
+  it('toggles always-on and color', async () => {
+    const user = await renderApp();
+    await user.click(screen.getByRole('switch', { name: 'Always on' }));
+    const colors = screen.getAllByRole('radio');
+    await user.click(colors[2]!);
+
+    expect(screen.getByRole('switch', { name: 'Always on' }).getAttribute('aria-checked')).toBe(
+      'true',
+    );
+    expect(colors[2]!.getAttribute('aria-checked')).toBe('true');
+    await waitFor(async () => expect((await appState.getValue()).profiles[0]!.alwaysOn).toBe(true));
+  });
+
+  it('pauses and resumes', async () => {
+    const user = await renderApp();
+    await user.click(screen.getByRole('button', { name: 'Active' }));
+
+    expect(screen.getByRole('button', { name: 'Paused' })).toBeTruthy();
+    await waitFor(async () => expect((await appState.getValue()).paused).toBe(true));
+  });
+});

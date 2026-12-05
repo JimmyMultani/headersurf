@@ -1,0 +1,48 @@
+import { createProfile } from './factories';
+import type { AppState, Profile } from './types';
+
+export type ProfilePatch = Partial<Omit<Profile, 'id'>>;
+
+/** Appends a new numbered profile and selects it. */
+export function addProfile(state: AppState): AppState {
+  const profile = createProfile(state.profiles.length);
+  return { ...state, profiles: [...state.profiles, profile], selectedProfileId: profile.id };
+}
+
+/**
+ * Removes a profile. The last remaining profile can't be removed. If the
+ * selected profile is removed, the one after it (or before, if it was last)
+ * becomes selected.
+ */
+export function removeProfile(state: AppState, id: string): AppState {
+  const index = state.profiles.findIndex((p) => p.id === id);
+  if (index === -1 || state.profiles.length === 1) return state;
+
+  const profiles = state.profiles.filter((p) => p.id !== id);
+  const selectedProfileId =
+    state.selectedProfileId === id
+      ? profiles[Math.min(index, profiles.length - 1)]!.id
+      : state.selectedProfileId;
+
+  return { ...state, profiles, selectedProfileId };
+}
+
+export function updateProfile(state: AppState, id: string, patch: ProfilePatch): AppState {
+  return {
+    ...state,
+    profiles: state.profiles.map((p) => (p.id === id ? { ...p, ...patch } : p)),
+  };
+}
+
+export function selectProfile(state: AppState, id: string): AppState {
+  if (!state.profiles.some((p) => p.id === id)) return state;
+  return { ...state, selectedProfileId: id };
+}
+
+export function togglePaused(state: AppState): AppState {
+  return { ...state, paused: !state.paused };
+}
+
+export function getSelectedProfile(state: AppState): Profile | undefined {
+  return state.profiles.find((p) => p.id === state.selectedProfileId);
+}
