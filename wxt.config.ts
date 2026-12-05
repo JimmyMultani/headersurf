@@ -15,6 +15,8 @@ export default defineConfig({
     host_permissions: ['<all_urls>'],
     action: {
       default_title: 'SurfHeader',
+      // Generated from assets/icon/ by `pnpm icons`; 16px is the simplified toolbar version.
+      default_icon: { 16: 'icon/16.png', 32: 'icon/32.png' },
     },
     commands: {
       _execute_action: {

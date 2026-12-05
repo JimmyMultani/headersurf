@@ -18,6 +18,7 @@
     "zip:firefox": "wxt zip -b firefox --mv3",
     "lint:firefox": "wxt build -b firefox --mv3 && web-ext lint --self-hosted --source-dir .output/firefox-mv3",
     "sign:firefox": "scripts/sign-firefox.sh",
+    "icons": "scripts/icons.sh",
     "compile": "tsc --noEmit",
     "test": "vitest run",
     "lint": "eslint .",
