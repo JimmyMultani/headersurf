@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createHeaderRule, createProfile } from '../profiles/factories';
+import { createHeaderRule, createProfile, createUrlFilter } from '../profiles/factories';
 import type { AppState, Profile } from '../profiles/types';
 import { ALL_RESOURCE_TYPES, compileRules, getActiveProfiles } from './compile';
 
@@ -83,7 +83,10 @@ describe('compileRules', () => {
     const rules = compileRules(stateWith([always, selected], { selectedProfileId: selected.id }));
 
     const byHeader = Object.fromEntries(
-      rules.map((r) => [r.action.requestHeaders![0]!.header, r.priority]),
+      rules.map((r) => [
+        r.action.type === 'modifyHeaders' ? r.action.requestHeaders![0]!.header : '',
+        r.priority,
+      ]),
     );
     expect(byHeader['X-Profile-2']).toBeGreaterThan(byHeader['X-Profile-1']!);
   });
@@ -94,5 +97,100 @@ describe('compileRules', () => {
     const c = profileWith(2);
     const rules = compileRules(stateWith([a, empty, c], { selectedProfileId: c.id }));
     expect(rules.map((r) => r.id)).toEqual([1, 2]);
+  });
+});
+
+describe('compileRules with URL filters', () => {
+  it('creates one modifyHeaders rule per include pattern', () => {
+    const profile = profileWith(0, {
+      urlFilters: [
+        createUrlFilter('include', { pattern: '*://localhost:3000/*' }),
+        createUrlFilter('include', { pattern: '||api.example.test^' }),
+      ],
+    });
+    const rules = compileRules(stateWith([profile]));
+
+    expect(rules.map((r) => r.condition.urlFilter)).toEqual([
+      '*://localhost:3000/*',
+      '||api.example.test^',
+    ]);
+    expect(rules.every((r) => r.action.type === 'modifyHeaders' && r.priority === 1)).toBe(true);
+    expect(rules.map((r) => r.id)).toEqual([1, 2]);
+  });
+
+  it('matches every URL when all include filters are disabled or invalid', () => {
+    const profile = profileWith(0, {
+      urlFilters: [
+        createUrlFilter('include', { pattern: 'off', enabled: false }),
+        createUrlFilter('include', { pattern: 'has space' }),
+      ],
+    });
+    const [rule, ...rest] = compileRules(stateWith([profile]));
+
+    expect(rest).toEqual([]);
+    expect(rule!.condition).toEqual({ resourceTypes: ALL_RESOURCE_TYPES });
+  });
+
+  it('adds an allow rule per exclude regex just above the profile', () => {
+    const profile = profileWith(0, {
+      urlFilters: [createUrlFilter('exclude', { pattern: '/health$' })],
+    });
+    const [modify, allow] = compileRules(stateWith([profile]));
+
+    expect(modify).toMatchObject({ priority: 1, action: { type: 'modifyHeaders' } });
+    expect(allow).toEqual({
+      id: 2,
+      priority: 2,
+      action: { type: 'allow' },
+      condition: { resourceTypes: ALL_RESOURCE_TYPES, regexFilter: '/health$' },
+    });
+  });
+
+  it('places excludes so they skip lower-priority profiles but not higher ones', () => {
+    const always = profileWith(0, { alwaysOn: true });
+    const selected = profileWith(1, {
+      urlFilters: [createUrlFilter('exclude', { pattern: '^https://prod\\.' })],
+    });
+    const rules = compileRules(stateWith([always, selected], { selectedProfileId: selected.id }));
+
+    const allow = rules.find((r) => r.action.type === 'allow')!;
+    const modifyPriorities = rules
+      .filter((r) => r.action.type === 'modifyHeaders')
+      .map((r) => r.priority);
+    // Both profiles' modify rules sit below the selected profile's allow rule.
+    expect(modifyPriorities.every((p) => p < allow.priority)).toBe(true);
+  });
+
+  it("doesn't let a lower-priority profile's exclude skip the selected profile", () => {
+    const always = profileWith(0, {
+      alwaysOn: true,
+      urlFilters: [createUrlFilter('exclude', { pattern: '^https://prod\\.' })],
+    });
+    const selected = profileWith(1);
+    const rules = compileRules(stateWith([always, selected], { selectedProfileId: selected.id }));
+
+    const allow = rules.find((r) => r.action.type === 'allow')!;
+    const selectedRule = rules.find(
+      (r) =>
+        r.action.type === 'modifyHeaders' && r.action.requestHeaders![0]!.header === 'X-Profile-2',
+    )!;
+    expect(selectedRule.priority).toBeGreaterThan(allow.priority);
+  });
+
+  it('skips disabled and unsupported exclude patterns', () => {
+    const profile = profileWith(0, {
+      urlFilters: [
+        createUrlFilter('exclude', { pattern: '/off$', enabled: false }),
+        createUrlFilter('exclude', { pattern: '^(?!https)' }),
+      ],
+    });
+    expect(compileRules(stateWith([profile])).map((r) => r.action.type)).toEqual(['modifyHeaders']);
+  });
+
+  it('ignores filters on profiles with no applicable headers', () => {
+    const empty = createProfile(0, {
+      urlFilters: [createUrlFilter('exclude', { pattern: '/health$' })],
+    });
+    expect(compileRules(stateWith([empty]))).toEqual([]);
   });
 });

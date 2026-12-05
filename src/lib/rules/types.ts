@@ -31,12 +31,18 @@ export type ResourceType =
 export interface DnrRule {
   id: number;
   priority: number;
-  action: {
-    type: 'modifyHeaders';
-    requestHeaders?: ModifyHeaderInfo[];
-    responseHeaders?: ModifyHeaderInfo[];
-  };
+  action:
+    | {
+        type: 'modifyHeaders';
+        requestHeaders?: ModifyHeaderInfo[];
+        responseHeaders?: ModifyHeaderInfo[];
+      }
+    | { type: 'allow' };
   condition: {
     resourceTypes: ResourceType[];
+    /** Wildcard pattern matched anywhere in the URL. */
+    urlFilter?: string;
+    /** RE2 regular expression matched against the URL. */
+    regexFilter?: string;
   };
 }

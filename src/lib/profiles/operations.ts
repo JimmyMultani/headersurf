@@ -1,19 +1,20 @@
 import { createProfile } from './factories';
-import type { AppState, HeaderRule, Profile } from './types';
+import type { AppState, Profile } from './types';
 
 export type ProfilePatch = Partial<Omit<Profile, 'id'>>;
 
 export type HeaderListKey = 'requestHeaders' | 'responseHeaders';
+export type ProfileListKey = HeaderListKey | 'urlFilters';
 
 /**
- * Applies `edit` to one of a profile's header lists, reading the list from
- * `state` (not a captured copy) so successive edits compose correctly.
+ * Applies `edit` to one of a profile's lists, reading the list from `state`
+ * (not a captured copy) so successive edits compose correctly.
  */
-export function updateHeaderList(
+export function updateProfileList<K extends ProfileListKey>(
   state: AppState,
   profileId: string,
-  key: HeaderListKey,
-  edit: (rules: HeaderRule[]) => HeaderRule[],
+  key: K,
+  edit: (rows: Profile[K]) => Profile[K],
 ): AppState {
   return {
     ...state,

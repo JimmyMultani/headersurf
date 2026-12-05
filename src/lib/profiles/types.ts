@@ -16,12 +16,18 @@ export interface HeaderRule {
 
 export type UrlFilterType = 'include' | 'exclude';
 
-/** Restricts which request URLs a profile applies to. */
+/**
+ * Restricts which request URLs a profile applies to.
+ *
+ * - `include`: a wildcard pattern (`*` matches anything) matched anywhere in
+ *   the URL. With no includes, the profile applies to every URL.
+ * - `exclude`: an RE2 regular expression. Matching URLs skip this profile and
+ *   every lower-priority active profile (a browser limitation).
+ */
 export interface UrlFilter {
   id: string;
   enabled: boolean;
   type: UrlFilterType;
-  /** RE2-compatible regular expression matched against the request URL. */
   pattern: string;
 }
 

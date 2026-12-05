@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { HeaderRulePatch } from '@/lib/profiles/headerList';
+import type { RowPatch } from '@/lib/profiles/rows';
 import type { HeaderRule } from '@/lib/profiles/types';
 import {
   canAppend,
@@ -18,7 +18,7 @@ export interface HeaderRowProps {
   canMoveUp: boolean;
   canMoveDown: boolean;
   autoFocus?: boolean;
-  onChange: (patch: HeaderRulePatch) => void;
+  onChange: (patch: RowPatch<HeaderRule>) => void;
   onDuplicate: () => void;
   onMove: (offset: number) => void;
   onRemove: () => void;

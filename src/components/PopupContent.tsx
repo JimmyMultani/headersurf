@@ -5,10 +5,10 @@ import {
   removeProfile,
   selectProfile,
   togglePaused,
-  updateHeaderList,
+  updateProfileList,
   updateProfile,
 } from '@/lib/profiles/operations';
-import HeaderEditor from './HeaderEditor';
+import ProfileTabs from './ProfileTabs';
 import PauseToggle from './PauseToggle';
 import ProfileSettings from './ProfileSettings';
 import ProfileSidebar from './ProfileSidebar';
@@ -53,10 +53,12 @@ export default function PopupContent() {
               onChange={(patch) => update((s) => updateProfile(s, selected.id, patch))}
               onDelete={() => update((s) => removeProfile(s, selected.id))}
             />
-            <HeaderEditor
+            <ProfileTabs
               key={selected.id}
               profile={selected}
-              onEditList={(key, edit) => update((s) => updateHeaderList(s, selected.id, key, edit))}
+              onEditList={(key, edit) =>
+                update((s) => updateProfileList(s, selected.id, key, edit))
+              }
             />
           </>
         ) : (
