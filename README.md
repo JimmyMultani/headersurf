@@ -34,3 +34,7 @@ pnpm compile        # Type-check
 ```
 
 Build output is written to `.output/`.
+
+## License
+
+[MIT](LICENSE). You're free to use, modify, and redistribute this code, provided the copyright notice is kept.
