@@ -1,0 +1,87 @@
+name: Release
+
+# release-please keeps a release PR open from Conventional Commits on `main`. Merging it tags the
+# version and creates a GitHub release; the publish job then signs the Firefox build through AMO's
+# unlisted channel, attaches it with the Chrome zip, and publishes the self-hosted update site.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          # A personal access token lets the release PR trigger CI, which `main` requires before
+          # merging. PRs opened with GITHUB_TOKEN don't trigger workflows.
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  publish:
+    needs: release-please
+    if: needs.release-please.outputs.created == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # attach builds to the release
+      pages: write # publish the update site
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.tag }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+
+      - name: Sign through AMO (unlisted)
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_SECRET }}
+        run: pnpm sign:firefox
+
+      - run: pnpm wxt zip -b chrome --mv3
+
+      - name: Attach builds to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag }}
+        run: |
+          version="${TAG#v}"
+          cp .output/signed/*.xpi "surfheader-$version.xpi"
+          gh release upload "$TAG" "surfheader-$version.xpi" .output/surfheader-*-chrome.zip
+
+      # Firefox polls updates.json at the manifest's gecko.update_url. Each deploy replaces the
+      # site, so it only ever holds the latest signed build.
+      - name: Build the update site
+        run: node scripts/updates-json.mjs .output/firefox-mv3/manifest.json .output/signed/*.xpi site
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: site
+
+      - id: pages
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

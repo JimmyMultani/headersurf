@@ -16,6 +16,8 @@
     "build:firefox": "wxt build -b firefox --mv3",
     "zip": "wxt zip",
     "zip:firefox": "wxt zip -b firefox --mv3",
+    "lint:firefox": "wxt build -b firefox --mv3 && web-ext lint --self-hosted --source-dir .output/firefox-mv3",
+    "sign:firefox": "scripts/sign-firefox.sh",
     "compile": "tsc --noEmit",
     "test": "vitest run",
     "lint": "eslint .",
@@ -45,6 +47,7 @@
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2",
+    "web-ext": "^10.9.0",
     "wxt": "^0.21.5"
   }
 }
