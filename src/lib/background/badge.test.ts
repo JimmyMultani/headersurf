@@ -75,6 +75,18 @@ describe('getBadge', () => {
       title: 'SurfHeader: paused',
     });
   });
+
+  it('asks for site access when it is missing', () => {
+    expect(getBadge(state({ requestHeaders: headers(2) }), false)).toEqual({
+      text: '!',
+      color: '#d97706',
+      title: 'SurfHeader needs access to websites. Open SurfHeader to grant it.',
+    });
+  });
+
+  it('still shows "off" when paused without site access', () => {
+    expect(getBadge(state({}, { paused: true }), false).text).toBe('off');
+  });
 });
 
 describe('getErrorBadge', () => {

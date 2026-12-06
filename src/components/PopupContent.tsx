@@ -1,4 +1,6 @@
 import { useAppState } from '@/hooks/useAppState';
+import { useHostAccess } from '@/hooks/useHostAccess';
+import type { PermissionsApi } from '@/lib/permissions/hostAccess';
 import {
   addProfile,
   appendProfiles,
@@ -9,6 +11,7 @@ import {
   updateProfileList,
   updateProfile,
 } from '@/lib/profiles/operations';
+import HostAccessBanner from './HostAccessBanner';
 import ProfileTabs from './ProfileTabs';
 import PauseToggle from './PauseToggle';
 import ProfileSettings from './ProfileSettings';
@@ -16,9 +19,14 @@ import ProfileSidebar from './ProfileSidebar';
 import StatusMessage from './StatusMessage';
 import TransferDialog from './TransferDialog';
 
-/** Connects the popup UI to the persisted app state. */
-export default function PopupContent() {
+export interface PopupContentProps {
+  permissions: PermissionsApi;
+}
+
+/** Connects the popup UI to the persisted app state and the browser's site-access permission. */
+export default function PopupContent({ permissions }: PopupContentProps) {
   const app = useAppState();
+  const access = useHostAccess(permissions);
 
   if (app.status === 'loading') {
     return <StatusMessage title="Loading profiles…" />;
@@ -53,6 +61,9 @@ export default function PopupContent() {
           <h1 className="font-semibold tracking-tight">SurfHeader</h1>
           <PauseToggle paused={state.paused} onToggle={() => update(togglePaused)} />
         </header>
+        {(access.status === 'missing' || access.status === 'error') && (
+          <HostAccessBanner onGrant={() => void access.request()} error={access.error} />
+        )}
         {selected ? (
           <>
             <ProfileSettings

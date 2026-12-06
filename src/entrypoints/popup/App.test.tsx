@@ -3,12 +3,13 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createFakePermissions } from '@/lib/permissions/fakePermissions';
 import { appState } from '@/lib/profiles/storage';
 import App from './App';
 
-async function renderApp() {
+async function renderApp({ hostAccess = true, grantOnRequest = true } = {}) {
   const user = userEvent.setup();
-  render(<App />);
+  render(<App permissions={createFakePermissions(hostAccess, grantOnRequest).api} />);
   await screen.findByRole('navigation', { name: 'Profiles' });
   return user;
 }
@@ -136,5 +137,29 @@ describe('popup', () => {
         'From ModHeader',
       ]),
     );
+  });
+
+  it("doesn't show the site-access banner when access is granted", async () => {
+    await renderApp({ hostAccess: true });
+    expect(screen.queryByText('SurfHeader needs access to websites')).toBeNull();
+  });
+
+  it('asks for site access and hides the banner once granted', async () => {
+    const user = await renderApp({ hostAccess: false, grantOnRequest: true });
+    expect(await screen.findByText('SurfHeader needs access to websites')).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Grant access' }));
+
+    await waitFor(() =>
+      expect(screen.queryByText('SurfHeader needs access to websites')).toBeNull(),
+    );
+  });
+
+  it('keeps the banner and explains when access is declined', async () => {
+    const user = await renderApp({ hostAccess: false, grantOnRequest: false });
+    await user.click(await screen.findByRole('button', { name: 'Grant access' }));
+
+    expect(await screen.findByText('Access was not granted.')).toBeTruthy();
+    expect(screen.getByText('SurfHeader needs access to websites')).toBeTruthy();
   });
 });
