@@ -67,10 +67,13 @@ describe('popup', () => {
 
   it('deletes a profile after confirmation, but never the last one', async () => {
     const user = await renderApp();
-    expect(screen.getByRole('button', { name: 'Delete' })).toHaveProperty('disabled', true);
+    const lastProfileDelete = screen.getByRole('button', { name: "Can't delete the last profile" });
+    expect(lastProfileDelete.getAttribute('aria-disabled')).toBe('true');
+    await user.click(lastProfileDelete);
+    expect(screen.queryByText('Delete profile?')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: '+ New profile' }));
-    await user.click(screen.getByRole('button', { name: 'Delete' }));
+    await user.click(screen.getByRole('button', { name: 'Delete profile' }));
     expect(screen.getByText('Delete profile?')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Delete' }));
 
@@ -122,15 +125,16 @@ describe('popup', () => {
     expect(screen.getByLabelText('Header name')).toHaveProperty('value', 'X-First');
   });
 
-  it('imports profiles from the dialog, selects the first, and persists them', async () => {
+  it('imports profiles from settings, selects the first, and persists them', async () => {
     const user = await renderApp();
-    await user.click(screen.getByRole('button', { name: 'Import / Export' }));
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
     await user.click(screen.getByLabelText('Export JSON'));
     await user.paste(
       JSON.stringify([{ title: 'From ModHeader', headers: [{ name: 'X-Legacy', value: '1' }] }]),
     );
     await user.click(screen.getByRole('button', { name: 'Import' }));
-    await user.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.getByText('Imported 1 profile.')).toBeTruthy();
+    await user.click(profileButtons()[1]!);
 
     expect(profileButtons()).toHaveLength(2);
     expect(screen.getByLabelText('Name')).toHaveProperty('value', 'From ModHeader');
@@ -184,5 +188,45 @@ describe('popup', () => {
     await waitFor(async () =>
       expect((await appState.getValue()).profiles[0]!.requestHeaders[0]!.name).toBe('X-Full-Page'),
     );
+  });
+
+  it('opens settings from the sidebar and returns to the profile', async () => {
+    const user = await renderApp();
+    const settings = screen.getByRole('button', { name: 'Settings' });
+
+    await user.click(settings);
+    expect(screen.getByRole('heading', { name: 'Settings' })).toBeTruthy();
+    expect(screen.queryByLabelText('Name')).toBeNull();
+    expect(settings.getAttribute('aria-pressed')).toBe('true');
+
+    await user.click(screen.getAllByRole('button', { name: 'Close settings' })[0]!);
+    expect(screen.getByLabelText('Name')).toHaveProperty('value', 'Profile 1');
+  });
+
+  it('returns to the profile editor when a profile is picked from the sidebar', async () => {
+    const user = await renderApp();
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+
+    await user.click(profileButtons()[0]!);
+
+    expect(screen.queryByRole('heading', { name: 'Settings' })).toBeNull();
+    expect(screen.getByLabelText('Name')).toHaveProperty('value', 'Profile 1');
+  });
+
+  it('shows a tooltip naming each icon-only button', async () => {
+    const user = await renderApp();
+
+    await user.hover(screen.getByRole('button', { name: 'Settings' }));
+    expect((await screen.findByRole('tooltip')).textContent).toContain('Settings');
+
+    await user.unhover(screen.getByRole('button', { name: 'Settings' }));
+    await user.hover(screen.getByRole('button', { name: 'Open in tab' }));
+    await waitFor(() => expect(screen.getByRole('tooltip').textContent).toContain('Open in tab'));
+  });
+
+  it('keeps Open in tab out of the full-page sidebar', async () => {
+    await renderApp({ layout: 'page' });
+    expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Open in tab' })).toBeNull();
   });
 });

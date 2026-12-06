@@ -1,4 +1,6 @@
+import { X } from 'lucide-react';
 import { useState } from 'react';
+import IconButton from './IconButton';
 
 export interface DeleteProfileButtonProps {
   disabled: boolean;
@@ -38,14 +40,13 @@ export default function DeleteProfileButton({ disabled, onConfirm }: DeleteProfi
   }
 
   return (
-    <button
-      type="button"
+    <IconButton
+      label={disabled ? "Can't delete the last profile" : 'Delete profile'}
       disabled={disabled}
       onClick={() => setConfirming(true)}
-      title={disabled ? "The last profile can't be deleted" : undefined}
-      className="rounded-md px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-500 disabled:cursor-not-allowed disabled:text-slate-400 disabled:hover:bg-transparent dark:text-red-400 dark:hover:bg-red-500/10 dark:disabled:text-slate-600"
+      className="hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-500/10 dark:hover:text-red-400"
     >
-      Delete
-    </button>
+      <X aria-hidden size={16} />
+    </IconButton>
   );
 }
