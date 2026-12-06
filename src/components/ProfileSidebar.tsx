@@ -7,7 +7,7 @@ export interface ProfileSidebarProps {
   selectedProfileId: string;
   onSelect: (id: string) => void;
   onAdd: () => void;
-  /** Extra actions rendered below "New profile". */
+  /** Extra actions rendered side by side below "New profile" (typically icon buttons). */
   footer?: ReactNode;
 }
 
@@ -37,7 +37,7 @@ export default function ProfileSidebar({
           </li>
         ))}
       </ul>
-      <div className="space-y-0.5 border-t border-slate-200 p-2 dark:border-slate-800">
+      <div className="space-y-1 border-t border-slate-200 p-2 dark:border-slate-800">
         <button
           type="button"
           onClick={onAdd}
@@ -45,7 +45,7 @@ export default function ProfileSidebar({
         >
           + New profile
         </button>
-        {footer}
+        {footer && <div className="flex items-center gap-1 px-1">{footer}</div>}
       </div>
     </nav>
   );

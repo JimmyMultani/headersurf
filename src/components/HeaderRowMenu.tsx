@@ -1,4 +1,6 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu';
+import { Ellipsis } from 'lucide-react';
+import WithTooltip from './WithTooltip';
 
 export interface HeaderRowMenuProps {
   append: boolean;
@@ -35,12 +37,14 @@ export default function HeaderRowMenu({
 }: HeaderRowMenuProps) {
   return (
     <DropdownMenu.Root>
-      <DropdownMenu.Trigger
-        aria-label="Header options"
-        className="flex size-7 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-sky-500 data-[state=open]:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 dark:data-[state=open]:bg-slate-800"
-      >
-        ⋯
-      </DropdownMenu.Trigger>
+      <WithTooltip label="Header options">
+        <DropdownMenu.Trigger
+          aria-label="Header options"
+          className="flex size-7 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-sky-500 data-[state=open]:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 dark:data-[state=open]:bg-slate-800"
+        >
+          <Ellipsis aria-hidden size={16} />
+        </DropdownMenu.Trigger>
+      </WithTooltip>
       <DropdownMenu.Portal>
         <DropdownMenu.Content
           align="end"

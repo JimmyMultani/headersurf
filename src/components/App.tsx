@@ -1,6 +1,7 @@
+import { ExternalLink } from 'lucide-react';
 import { browser } from 'wxt/browser';
 import AppContent from '@/components/AppContent';
-import OpenFullPageButton from '@/components/OpenFullPageButton';
+import IconButton from '@/components/IconButton';
 import { browserPermissions } from '@/lib/permissions/browserPermissions';
 import type { PermissionsApi } from '@/lib/permissions/hostAccess';
 
@@ -41,7 +42,11 @@ export default function App({
     <div className={`${surfaceClass} h-[520px] w-[640px]`}>
       <AppContent
         permissions={permissions}
-        headerActions={<OpenFullPageButton onOpen={onOpenFullPage} />}
+        sidebarActions={
+          <IconButton label="Open in tab" onClick={onOpenFullPage}>
+            <ExternalLink aria-hidden size={16} />
+          </IconButton>
+        }
       />
     </div>
   );

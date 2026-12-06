@@ -1,7 +1,9 @@
+import { X } from 'lucide-react';
 import type { RowPatch } from '@/lib/profiles/rows';
 import type { UrlFilter } from '@/lib/profiles/types';
 import { isValidUrlFilterPattern } from '@/lib/rules/urlFilters';
 import Chip from './Chip';
+import IconButton from './IconButton';
 import Switch from './Switch';
 
 export interface UrlFilterRowProps {
@@ -49,14 +51,13 @@ export default function UrlFilterRow({
           autoFocus={autoFocus}
           className="min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 py-1 font-mono text-[13px] outline-none placeholder:font-sans placeholder:text-slate-400 hover:border-slate-200 focus:border-sky-500 focus:bg-white focus:ring-2 focus:ring-sky-500/30 aria-invalid:border-red-400 dark:hover:border-slate-700 dark:focus:bg-slate-900 dark:placeholder:text-slate-500"
         />
-        <button
-          type="button"
+        <IconButton
+          label="Remove filter"
           onClick={onRemove}
-          aria-label="Remove filter"
-          className="flex size-7 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-sky-500 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-red-400"
+          className="hover:text-red-600 dark:hover:text-red-400"
         >
-          ×
-        </button>
+          <X aria-hidden size={16} />
+        </IconButton>
       </div>
       {invalid && (
         <div className="pr-1.5 pb-1.5 pl-12">
