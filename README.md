@@ -51,6 +51,14 @@ Releases are automated with [release-please](https://github.com/googleapis/relea
 3. Attaches the signed `.xpi` and the Chrome zip to the release.
 4. Publishes `updates.json` and the `.xpi` to GitHub Pages so installed copies update.
 
+Signing waits up to 60 minutes for AMO to approve the upload. If it takes longer, or publishing fails for another reason, re-publish that release once it's fixed:
+
+```sh
+gh workflow run release.yml -f tag=v0.1.0
+```
+
+This rebuilds the tag, skips the upload if AMO already has that version, waits for the signed file, and replaces any assets already attached to the release.
+
 ### One-time setup
 
 - **AMO API key:** generate one at addons.mozilla.org under **Tools → Manage API Keys**, and store it as the repository secrets `WEB_EXT_API_KEY` (JWT issuer) and `WEB_EXT_API_SECRET` (JWT secret). For local signing, keep them in the macOS Keychain as `amo-jwt-issuer` and `amo-jwt-secret`, or export the same environment variables.

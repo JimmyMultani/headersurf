@@ -2,6 +2,7 @@ node_modules
 .output
 .wxt
 site
+.release-tools
 web-ext.config.ts
 *.log
 .DS_Store
