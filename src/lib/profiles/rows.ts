@@ -33,6 +33,14 @@ export function duplicateRow<T extends Row>(rows: T[], id: string): T[] {
   return insertRow(rows, { ...rows[index]!, id: createId() }, index + 1);
 }
 
+/** Moves the row `activeId` to the position of row `overId` (as when dropping a dragged row). */
+export function reorderRow<T extends Row>(rows: T[], activeId: string, overId: string): T[] {
+  const from = rows.findIndex((r) => r.id === activeId);
+  const to = rows.findIndex((r) => r.id === overId);
+  if (from === -1 || to === -1 || from === to) return rows;
+  return moveRow(rows, activeId, to - from);
+}
+
 /** Moves a row up (negative `offset`) or down. Out-of-range moves are ignored. */
 export function moveRow<T extends Row>(rows: T[], id: string, offset: number): T[] {
   const from = rows.findIndex((r) => r.id === id);

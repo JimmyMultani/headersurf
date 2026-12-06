@@ -1,3 +1,5 @@
+import { useSortable } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import { useState } from 'react';
 import type { RowPatch } from '@/lib/profiles/rows';
 import type { HeaderRule } from '@/lib/profiles/types';
@@ -8,6 +10,7 @@ import {
   type HeaderDirection,
 } from '@/lib/rules/headers';
 import Chip from './Chip';
+import DragHandle from './DragHandle';
 import HeaderRowMenu from './HeaderRowMenu';
 import Switch from './Switch';
 
@@ -40,6 +43,15 @@ export default function HeaderRow({
   onRemove,
 }: HeaderRowProps) {
   const [showComment, setShowComment] = useState(rule.comment !== '');
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: rule.id });
 
   const name = rule.name.trim();
   const nameInvalid = name !== '' && !isValidHeaderName(name);
@@ -60,11 +72,20 @@ export default function HeaderRow({
 
   return (
     <li
-      className={`rounded-lg border border-slate-200 bg-white transition-opacity dark:border-slate-800 dark:bg-slate-950 ${
-        rule.enabled ? '' : 'opacity-55'
-      }`}
+      ref={setNodeRef}
+      // Drag offsets are computed per frame, so they can't be static classes.
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      className={`rounded-lg border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950 ${
+        rule.enabled || isDragging ? '' : 'opacity-55'
+      } ${isDragging ? 'relative z-10 shadow-lg ring-2 ring-sky-500/40' : ''}`}
     >
       <div className="flex items-center gap-1.5 p-1.5">
+        <DragHandle
+          ref={setActivatorNodeRef}
+          label={`Reorder ${name || 'header'}`}
+          {...attributes}
+          {...listeners}
+        />
         <Switch
           checked={rule.enabled}
           onChange={(enabled) => onChange({ enabled })}
@@ -110,7 +131,8 @@ export default function HeaderRow({
         />
       </div>
       {(chips.length > 0 || showComment || nameInvalid || valueInvalid) && (
-        <div className="flex flex-wrap items-center gap-1.5 pr-1.5 pb-1.5 pl-12">
+        <div className="flex flex-wrap items-center gap-1.5 pr-1.5 pb-1.5 pl-[70px]">
+          {/* Indented to line up with the name field: handle + switch + gaps. */}
           {nameInvalid && <Chip tone="warn">Invalid name: row is ignored</Chip>}
           {valueInvalid && <Chip tone="warn">Line breaks aren't allowed: row is ignored</Chip>}
           {chips.map((chip) => (
