@@ -2,6 +2,8 @@ import { browser } from 'wxt/browser';
 import { getBadge, getErrorBadge, type Badge } from '@/lib/background/badge';
 import { createLatestRunner } from '@/lib/background/latestRunner';
 import { replaceSessionRules, type SessionRulesApi } from '@/lib/background/sessionRules';
+import { browserPermissions } from '@/lib/permissions/browserPermissions';
+import { hasHostAccess, watchPermissions } from '@/lib/permissions/hostAccess';
 import { appState, updateAppState } from '@/lib/profiles/storage';
 import type { AppState } from '@/lib/profiles/types';
 import { compileRules } from '@/lib/rules/compile';
@@ -32,8 +34,9 @@ async function syncPauseMenu(paused: boolean): Promise<void> {
 
 async function sync(state: AppState): Promise<void> {
   try {
+    // Rules are applied either way, so they take effect the moment site access is granted.
     await replaceSessionRules(sessionRules, compileRules(state));
-    await applyBadge(getBadge(state));
+    await applyBadge(getBadge(state, await hasHostAccess(browserPermissions)));
   } catch (error) {
     console.error('SurfHeader: failed to apply header changes', error);
     await applyBadge(getErrorBadge(error));
@@ -51,6 +54,8 @@ export default defineBackground(() => {
   // Listeners are registered synchronously so events that wake the
   // background (shortcuts, menu clicks) are never missed.
   appState.watch((state) => void scheduleSync(state));
+  // Granting or revoking site access (in the popup or browser settings) changes the badge.
+  watchPermissions(browserPermissions, () => void appState.getValue().then(scheduleSync));
 
   browser.runtime.onInstalled.addListener(async () => {
     const { paused } = await appState.getValue();

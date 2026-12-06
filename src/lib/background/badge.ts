@@ -10,6 +10,7 @@ export interface Badge {
 
 const PAUSED_COLOR = '#64748b';
 const ERROR_COLOR = '#dc2626';
+const ACCESS_COLOR = '#d97706';
 
 /**
  * Header changes across active profiles. Counted per profile rather than per
@@ -26,10 +27,20 @@ export function countActiveChanges(state: AppState): number {
   );
 }
 
-/** Badge showing how many header changes are active, in the selected profile's color. */
-export function getBadge(state: AppState): Badge {
+/**
+ * Badge showing how many header changes are active, in the selected profile's color. Without
+ * site access nothing applies, so that takes priority (unless paused, which is deliberate).
+ */
+export function getBadge(state: AppState, hostAccess = true): Badge {
   if (state.paused) {
     return { text: 'off', color: PAUSED_COLOR, title: 'SurfHeader: paused' };
+  }
+  if (!hostAccess) {
+    return {
+      text: '!',
+      color: ACCESS_COLOR,
+      title: 'SurfHeader needs access to websites. Open SurfHeader to grant it.',
+    };
   }
 
   const count = countActiveChanges(state);
