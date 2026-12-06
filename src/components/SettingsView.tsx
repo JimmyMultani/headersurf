@@ -1,19 +1,29 @@
 import { X } from 'lucide-react';
 import type { Profile } from '@/lib/profiles/types';
+import type { ThemePreference } from '@/lib/settings/theme';
 import ExportPanel from './ExportPanel';
 import IconButton from './IconButton';
 import ImportPanel from './ImportPanel';
+import ThemePicker from './ThemePicker';
 
 export interface SettingsViewProps {
   profiles: Profile[];
+  theme: ThemePreference;
+  onThemeChange: (theme: ThemePreference) => void;
   onImport: (profiles: Profile[]) => void;
   onClose: () => void;
 }
 
 const sectionTitleClass = 'text-xs font-semibold text-slate-700 dark:text-slate-200';
 
-/** App-level settings: importing and exporting profiles (and, later, appearance). */
-export default function SettingsView({ profiles, onImport, onClose }: SettingsViewProps) {
+/** App-level settings: appearance, and importing and exporting profiles. */
+export default function SettingsView({
+  profiles,
+  theme,
+  onThemeChange,
+  onImport,
+  onClose,
+}: SettingsViewProps) {
   return (
     <section aria-labelledby="settings-title" className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center justify-between border-b border-slate-200 px-4 py-2 dark:border-slate-800">
@@ -25,6 +35,12 @@ export default function SettingsView({ profiles, onImport, onClose }: SettingsVi
         </IconButton>
       </div>
       <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-3">
+        <section aria-labelledby="appearance-title" className="space-y-2">
+          <h3 id="appearance-title" className={sectionTitleClass}>
+            Appearance
+          </h3>
+          <ThemePicker value={theme} onChange={onThemeChange} />
+        </section>
         <section aria-labelledby="import-title" className="space-y-2">
           <h3 id="import-title" className={sectionTitleClass}>
             Import profiles

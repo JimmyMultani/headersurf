@@ -229,4 +229,15 @@ describe('popup', () => {
     expect(screen.getByRole('button', { name: 'Settings' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Open in tab' })).toBeNull();
   });
+
+  it('switches the page theme from settings', async () => {
+    const user = await renderApp();
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+
+    await user.click(screen.getByRole('radio', { name: 'Dark' }));
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+
+    await user.click(screen.getByRole('radio', { name: 'Light' }));
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+  });
 });

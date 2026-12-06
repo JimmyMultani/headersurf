@@ -2,6 +2,7 @@ import { Settings } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useHostAccess } from '@/hooks/useHostAccess';
+import { useTheme } from '@/hooks/useTheme';
 import type { PermissionsApi } from '@/lib/permissions/hostAccess';
 import {
   addProfile,
@@ -37,6 +38,7 @@ type View = 'profile' | 'settings';
 export default function AppContent({ permissions, sidebarActions }: AppContentProps) {
   const app = useAppState();
   const access = useHostAccess(permissions);
+  const theme = useTheme();
   const [view, setView] = useState<View>('profile');
 
   if (app.status === 'loading') {
@@ -92,6 +94,8 @@ export default function AppContent({ permissions, sidebarActions }: AppContentPr
         {settingsOpen ? (
           <SettingsView
             profiles={state.profiles}
+            theme={theme.preference}
+            onThemeChange={theme.setPreference}
             onImport={(profiles) => update((s) => appendProfiles(s, profiles))}
             onClose={() => setView('profile')}
           />
