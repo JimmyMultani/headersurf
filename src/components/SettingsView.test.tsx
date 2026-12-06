@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createHeaderRule, createProfile } from '@/lib/profiles/factories';
 import type { Profile } from '@/lib/profiles/types';
+import type { ThemePreference } from '@/lib/settings/theme';
 import { serializeExport } from '@/lib/transfer/surfheaderFormat';
 import SettingsView from './SettingsView';
 
@@ -14,10 +15,22 @@ const profiles = [
   }),
 ];
 
-function setup(onImport = vi.fn<(profiles: Profile[]) => void>(), onClose = vi.fn()) {
+function setup(
+  onImport = vi.fn<(profiles: Profile[]) => void>(),
+  onClose = vi.fn(),
+  onThemeChange = vi.fn<(theme: ThemePreference) => void>(),
+) {
   const user = userEvent.setup();
-  render(<SettingsView profiles={profiles} onImport={onImport} onClose={onClose} />);
-  return { user, onImport, onClose };
+  render(
+    <SettingsView
+      profiles={profiles}
+      theme="system"
+      onThemeChange={onThemeChange}
+      onImport={onImport}
+      onClose={onClose}
+    />,
+  );
+  return { user, onImport, onClose, onThemeChange };
 }
 
 /** Paste text into the import box (typing JSON would trip over `{` key syntax). */
@@ -32,9 +45,21 @@ describe('SettingsView', () => {
     vi.restoreAllMocks();
   });
 
-  it('shows import and export inline', () => {
+  it('shows the current theme and reports a new choice', async () => {
+    const { user, onThemeChange } = setup();
+    const picker = screen.getByRole('radiogroup', { name: 'Theme' });
+
+    expect(within(picker).getByRole('radio', { name: 'System' }).getAttribute('aria-checked')).toBe(
+      'true',
+    );
+    await user.click(within(picker).getByRole('radio', { name: 'Dark' }));
+    expect(onThemeChange).toHaveBeenCalledExactlyOnceWith('dark');
+  });
+
+  it('shows appearance, import, and export inline', () => {
     setup();
     expect(screen.getByRole('heading', { name: 'Settings' })).toBeTruthy();
+    expect(screen.getByRole('region', { name: 'Appearance' })).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Import profiles' })).toBeTruthy();
     expect(screen.getByRole('region', { name: 'Export profiles' })).toBeTruthy();
   });
