@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.2.0](https://github.com/JimmyMultani/surfheader/compare/v0.1.0...v0.2.0) (2026-12-06)
+
+
+### Features
+
+* Add a full-page view that opens in a tab ([#22](https://github.com/JimmyMultani/surfheader/issues/22)) ([f980778](https://github.com/JimmyMultani/surfheader/commit/f980778b938406d896322da6f9d9ef57a3f0516f))
+* Add a settings page and icon buttons with tooltips ([#25](https://github.com/JimmyMultani/surfheader/issues/25)) ([ddb937c](https://github.com/JimmyMultani/surfheader/commit/ddb937c68238b6bc39dbea6d0015653d9eb47a31))
+* Add a System, Light, and Dark theme setting ([#26](https://github.com/JimmyMultani/surfheader/issues/26)) ([cb31140](https://github.com/JimmyMultani/surfheader/commit/cb311404af303ba52ec732c44b67dafa979006e2))
+* Prompt for site access when header changes can't apply ([#21](https://github.com/JimmyMultani/surfheader/issues/21)) ([9816edb](https://github.com/JimmyMultani/surfheader/commit/9816edba81397b929241716b5ba547580abbb74e))
+* Reorder header rows by dragging ([#23](https://github.com/JimmyMultani/surfheader/issues/23)) ([d46d6eb](https://github.com/JimmyMultani/surfheader/commit/d46d6eba02cbdeb6897c4cab709b309dd9119894))
+
 ## 0.1.0 (2026-12-05)
 
 
