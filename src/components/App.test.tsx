@@ -2,14 +2,18 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { fakeBrowser } from 'wxt/testing/fake-browser';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakePermissions } from '@/lib/permissions/fakePermissions';
 import { appState } from '@/lib/profiles/storage';
-import App from './App';
+import App, { type AppProps } from './App';
 
-async function renderApp({ hostAccess = true, grantOnRequest = true } = {}) {
+async function renderApp({
+  hostAccess = true,
+  grantOnRequest = true,
+  ...props
+}: { hostAccess?: boolean; grantOnRequest?: boolean } & Omit<AppProps, 'permissions'> = {}) {
   const user = userEvent.setup();
-  render(<App permissions={createFakePermissions(hostAccess, grantOnRequest).api} />);
+  render(<App permissions={createFakePermissions(hostAccess, grantOnRequest).api} {...props} />);
   await screen.findByRole('navigation', { name: 'Profiles' });
   return user;
 }
@@ -161,5 +165,24 @@ describe('popup', () => {
 
     expect(await screen.findByText('Access was not granted.')).toBeTruthy();
     expect(screen.getByText('SurfHeader needs access to websites')).toBeTruthy();
+  });
+
+  it('opens the full-page view from the popup', async () => {
+    const onOpenFullPage = vi.fn();
+    const user = await renderApp({ onOpenFullPage });
+
+    await user.click(screen.getByRole('button', { name: /Open in tab/ }));
+
+    expect(onOpenFullPage).toHaveBeenCalledOnce();
+  });
+
+  it('shows the same editor in the full-page view, without the open-in-tab button', async () => {
+    const user = await renderApp({ layout: 'page' });
+
+    expect(screen.queryByRole('button', { name: /Open in tab/ })).toBeNull();
+    await user.type(screen.getByLabelText('Header name'), 'X-Full-Page');
+    await waitFor(async () =>
+      expect((await appState.getValue()).profiles[0]!.requestHeaders[0]!.name).toBe('X-Full-Page'),
+    );
   });
 });
