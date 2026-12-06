@@ -70,7 +70,7 @@ export default function ImportPanel({ onImport }: ImportPanelProps) {
             className="sr-only"
           />
           <span className="block text-[11px]">
-            In Firefox this may close the popup; paste instead.
+            In the Firefox popup this closes it; use Open in tab instead.
           </span>
         </label>
         <button

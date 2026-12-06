@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useAppState } from '@/hooks/useAppState';
 import { useHostAccess } from '@/hooks/useHostAccess';
 import type { PermissionsApi } from '@/lib/permissions/hostAccess';
@@ -19,12 +20,17 @@ import ProfileSidebar from './ProfileSidebar';
 import StatusMessage from './StatusMessage';
 import TransferDialog from './TransferDialog';
 
-export interface PopupContentProps {
+export interface AppContentProps {
   permissions: PermissionsApi;
+  /** Extra controls shown in the header, before the pause toggle. */
+  headerActions?: ReactNode;
 }
 
-/** Connects the popup UI to the persisted app state and the browser's site-access permission. */
-export default function PopupContent({ permissions }: PopupContentProps) {
+/**
+ * The SurfHeader UI (used by both the popup and the full-page view), connected to the persisted
+ * app state and the browser's site-access permission.
+ */
+export default function AppContent({ permissions, headerActions }: AppContentProps) {
   const app = useAppState();
   const access = useHostAccess(permissions);
 
@@ -59,7 +65,10 @@ export default function PopupContent({ permissions }: PopupContentProps) {
       <main className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center justify-between border-b border-slate-200 px-4 py-2 dark:border-slate-800">
           <h1 className="font-semibold tracking-tight">SurfHeader</h1>
-          <PauseToggle paused={state.paused} onToggle={() => update(togglePaused)} />
+          <div className="flex items-center gap-2">
+            {headerActions}
+            <PauseToggle paused={state.paused} onToggle={() => update(togglePaused)} />
+          </div>
         </header>
         {(access.status === 'missing' || access.status === 'error') && (
           <HostAccessBanner onGrant={() => void access.request()} error={access.error} />
