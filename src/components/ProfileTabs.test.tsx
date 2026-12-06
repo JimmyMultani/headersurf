@@ -111,6 +111,13 @@ describe('ProfileTabs: headers', () => {
     expect(names()).toEqual(['X-A', 'X-B', 'X-A']);
   });
 
+  it('gives each row a labelled drag handle for reordering', () => {
+    setup([createHeaderRule({ name: 'X-A', value: '1' }), createHeaderRule()]);
+
+    expect(screen.getByRole('button', { name: 'Reorder X-A' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Reorder header' })).toBeTruthy();
+  });
+
   it('disables moving past the ends of the list', async () => {
     const user = setup([createHeaderRule({ name: 'X-A', value: '1' })]);
     const menu = await openMenu(user, 0);

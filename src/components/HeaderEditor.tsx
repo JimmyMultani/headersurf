@@ -1,3 +1,17 @@
+import {
+  DndContext,
+  KeyboardSensor,
+  PointerSensor,
+  closestCenter,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
 import { useCallback, useState } from 'react';
 import { createHeaderRule } from '@/lib/profiles/factories';
 import {
@@ -6,6 +20,7 @@ import {
   insertRow,
   moveRow,
   removeRow,
+  reorderRow,
   updateRow,
 } from '@/lib/profiles/rows';
 import type { HeaderRule } from '@/lib/profiles/types';
@@ -31,6 +46,15 @@ export default function HeaderEditor({ rules, direction, onEdit }: HeaderEditorP
   const [deleted, setDeleted] = useState<DeletedRow | null>(null);
   const dismissUndo = useCallback(() => setDeleted(null), []);
   const suggestionsId = `${direction}-header-suggestions`;
+  const sensors = useSensors(
+    // A small movement threshold keeps clicks on the handle from starting a drag.
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  const drop = ({ active, over }: DragEndEvent) => {
+    if (over) onEdit((list) => reorderRow(list, String(active.id), String(over.id)));
+  };
 
   const add = () => {
     const rule = createHeaderRule();
@@ -62,23 +86,27 @@ export default function HeaderEditor({ rules, direction, onEdit }: HeaderEditorP
           No {direction} headers in this profile yet.
         </p>
       ) : (
-        <ul className="space-y-1.5">
-          {rules.map((rule, index) => (
-            <HeaderRow
-              key={rule.id}
-              rule={rule}
-              direction={direction}
-              suggestionsId={suggestionsId}
-              canMoveUp={index > 0}
-              canMoveDown={index < rules.length - 1}
-              autoFocus={rule.id === focusRuleId}
-              onChange={(patch) => onEdit((list) => updateRow(list, rule.id, patch))}
-              onDuplicate={() => onEdit((list) => duplicateRow(list, rule.id))}
-              onMove={(offset) => onEdit((list) => moveRow(list, rule.id, offset))}
-              onRemove={() => remove(rule, index)}
-            />
-          ))}
-        </ul>
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={drop}>
+          <SortableContext items={rules.map((r) => r.id)} strategy={verticalListSortingStrategy}>
+            <ul className="space-y-1.5">
+              {rules.map((rule, index) => (
+                <HeaderRow
+                  key={rule.id}
+                  rule={rule}
+                  direction={direction}
+                  suggestionsId={suggestionsId}
+                  canMoveUp={index > 0}
+                  canMoveDown={index < rules.length - 1}
+                  autoFocus={rule.id === focusRuleId}
+                  onChange={(patch) => onEdit((list) => updateRow(list, rule.id, patch))}
+                  onDuplicate={() => onEdit((list) => duplicateRow(list, rule.id))}
+                  onMove={(offset) => onEdit((list) => moveRow(list, rule.id, offset))}
+                  onRemove={() => remove(rule, index)}
+                />
+              ))}
+            </ul>
+          </SortableContext>
+        </DndContext>
       )}
 
       <button

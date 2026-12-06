@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createHeaderRule, createUrlFilter } from './factories';
-import { addRow, duplicateRow, insertRow, moveRow, removeRow, updateRow } from './rows';
+import { addRow, duplicateRow, insertRow, moveRow, removeRow, reorderRow, updateRow } from './rows';
 
 const a = createHeaderRule({ name: 'A' });
 const b = createHeaderRule({ name: 'B' });
@@ -67,5 +67,22 @@ describe('moveRow', () => {
     const rows = [a, b];
     expect(moveRow(rows, a.id, -1)).toBe(rows);
     expect(moveRow(rows, b.id, 1)).toBe(rows);
+  });
+});
+
+describe('reorderRow', () => {
+  it('moves a row down to the position of the row it was dropped on', () => {
+    expect(names(reorderRow([a, b, c], a.id, c.id))).toEqual(['B', 'C', 'A']);
+  });
+
+  it('moves a row up to the position of the row it was dropped on', () => {
+    expect(names(reorderRow([a, b, c], c.id, a.id))).toEqual(['C', 'A', 'B']);
+  });
+
+  it('ignores drops on itself or on unknown rows', () => {
+    const rows = [a, b];
+    expect(reorderRow(rows, a.id, a.id)).toBe(rows);
+    expect(reorderRow(rows, a.id, 'missing')).toBe(rows);
+    expect(reorderRow(rows, 'missing', b.id)).toBe(rows);
   });
 });
